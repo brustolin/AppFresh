@@ -4,6 +4,7 @@ import UIKit
 import AppKit
 #endif
 import Foundation
+import StoreKit
 
 struct AppInfo: Decodable {
     let version: String?
@@ -38,17 +39,23 @@ public final class AppFresh: NSObject, Sendable {
      *      - bundleIdentifier: The bundle identifier of the app. If `nil`,
      *      the function uses the bundle identifier from the main app bundle. Default is `nil`.
      *     - countryCode: The country code for the App Store (e.g., "us" for the United States).
-     *     Default is `"us"`. In case your app is not available in the US you need to provide a country code,
-     *     otherwise the library cannot find your app info.
+     *     If `nil`, the function uses the current App Store storefront. It falls back to `"us"`
+     *     if the storefront cannot be resolved or is unavailable on the current OS. Default is `nil`.
      *
      * - Returns: `true` if an update is available, `false` if the app is up-to-date or
      * there was an error fetching the update information.
      */
     @objc
-    public static func hasUpdate(_ bundleIdentifier: String? = nil, countryCode: String = "us") async -> Bool {
+    public static func hasUpdate(_ bundleIdentifier: String? = nil, countryCode: String? = nil) async -> Bool {
+        let resolvedCountryCode = if let countryCode {
+            countryCode
+        } else {
+            await currentCountryCode()
+        }
+
         guard
             let bundleId = bundleIdentifier ?? Bundle.main.bundleIdentifier,
-            let url = URL(string: "https://itunes.apple.com/\(countryCode)/lookup?bundleId=\(bundleId)")
+            let url = URL(string: "https://itunes.apple.com/\(resolvedCountryCode)/lookup?bundleId=\(bundleId)")
         else {
             print("[AppFresh] No bundle identifier found. Provide one.")
             return false
@@ -99,6 +106,27 @@ public final class AppFresh: NSObject, Sendable {
         }
     }
     
+    private static func currentCountryCode() async -> String {
+        guard #available(iOS 15.0, macOS 12.0, tvOS 15.0, visionOS 1.0, *),
+              let storefront = await Storefront.current else {
+            return "us"
+        }
+
+        // StoreKit uses three-letter country codes, while the lookup API uses two-letter codes.
+        let locale = Locale(identifier: "und_\(storefront.countryCode)")
+        let regionCode = if #available(iOS 16.0, macOS 13.0, tvOS 16.0, visionOS 1.0, *) {
+            locale.region?.identifier
+        } else {
+            locale.regionCode
+        }
+
+        guard let regionCode, regionCode.count == 2 else {
+            return "us"
+        }
+
+        return regionCode.lowercased()
+    }
+
     private static func fetchAppInfo(from url: URL) async -> AppInfo? {
         guard let data: Data = await {
             do {

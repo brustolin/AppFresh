@@ -1,3 +1,6 @@
+# Unreleased
+
+- Detect the users store front to fetch updates (<#PR>)
 # 1.0.0
 
 ## Features
