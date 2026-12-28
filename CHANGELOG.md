@@ -1,3 +1,7 @@
+# Unreleased
+
+- Detect the users store front to fetch updates (#1)
+
 # 1.0.0
 
 ## Features

@@ -21,6 +21,8 @@ AppFresh is a lightweight Swift library that checks for updates of an app on the
 
 ## Usage
 
+Update checks use the user's current App Store storefront by default. If the storefront cannot be resolved, or the current OS does not support `Storefront.current`, AppFresh falls back to the US App Store (`us`). You can override the detected country by calling `AppFresh.hasUpdate(countryCode: "gb")`.
+
 ### Check for an Update and Show an Alert
 ```swift
 import AppFresh
