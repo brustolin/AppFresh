@@ -1,4 +1,4 @@
-# Unreleased
+# 1.1.0
 
 - Detect the users store front to fetch updates (#1)
 
